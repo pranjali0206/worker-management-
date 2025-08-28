@@ -1,0 +1,4 @@
+clients login :- "login.do?role_id=2"
+workers login :- "login.do?role_id=1"
+header .jsp    :-  <%@ include file="header.jsp" %>
+signup        :-   signup.do?role_id=2

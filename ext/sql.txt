@@ -1,0 +1,295 @@
+# ********** database wma **************
+
+create database sam_wmadb;
+
+use wmadb;
+
+# ******* 1. status **************
+
+create table status
+(
+    status_id int not null primary key auto_increment,
+    status char(25) not null
+);
+
+insert into status (status) values ('Active'),('Inactive'),('Block'),('Closed'),('Email Verified'),('Manual Verification Done');
+
+# ******* 2. states ************
+
+create table states 
+(
+    state_id int not null primary key auto_increment,
+    name char(35) not null
+);
+
+insert into states (name) values ('Madhya Pradesh'), ('Gujrat'), ('Uttar Pradesh'), ('Maharashtra');
+
+# ********* 3. cities **********
+
+create table cities 
+(
+    city_id int not null primary key auto_increment,
+    name char(35) not null,
+    state_id int not null,
+    constraint fk_cities_states foreign key (state_id) references states(state_id)
+);
+
+insert into cities (name, state_id) 
+values 
+('Jabalpur', 1), ('Bhopal', 1), ('Gwalior', 1), ('Indore', 1), 
+('Ahmedabad', 2), ('Surat', 2), ('Bhuj', 2), ('Gandhinagar', 2), 
+('Kanpur', 3), ('Laknow', 3), ('Prayagraj', 3), ('Varansi', 3), 
+('Nagpur', 4), ('Pune', 4), ('Nasik', 4), ('Mumbai', 4); 
+
+# ********* 4. genders *************
+
+create table genders
+(
+    gender_id int not null primary key auto_increment,
+    name char(35) not null
+);
+
+insert into genders (name) 
+values ('Male'),
+('Female'),
+('Binary');
+
+# ******** 5. roles ***********
+
+create table roles 
+(
+    role_id int not null primary key auto_increment,
+    name char(35) not null
+);
+
+insert into roles (name)
+values ('Worker'),
+('Customer');
+
+# ****** 6. users ***********
+
+create table users
+(
+    user_id int not null primary key auto_increment,
+    name char(50) not null,
+    email char(255) not null unique,
+    password char(255) not null,
+    contact char(10) not null,
+    city_id int not null,
+    constraint fk_users_cities foreign key (city_id) references cities(city_id),
+    pin_code int,
+    address char(255) not null,
+    verification_code char(100),
+    verification_time int,
+    status_id int not null default 2,
+    constraint fk_users_status foreign key (status_id) references status(status_id),
+    profile_img char(50),
+    gender_id int not null,
+    constraint fk_users_genders foreign key (gender_id) references genders(gender_id),
+    dob date ,
+    role_id int not null default 2,
+    constraint fk_users_roles foreign key (role_id) references roles(role_id)
+);
+
+# ******** 7. skills **********
+
+create table skills
+(
+    skill_id int not null primary key auto_increment,
+    name char(25) not null
+);
+
+insert into skills(name)
+values ('painter'),
+('carpenter'),
+('tiles');
+
+insert into skills(name)
+values ('plumber'),
+('electrician'),
+('gardener');
+
+# *********** 8. payment_status **********
+
+create table payment_status
+(
+    payment_status_id int not null primary key auto_increment,
+    name char(25) not null
+);
+
+insert into payment_status
+(name) values
+('Pending'),
+('Done'),
+('Half');
+
+update payment_status set name='Half Complete Requested' where payment_status_id=2;
+
+update payment_status set name='Half Completed' where payment_status_id=3;
+
+insert into payment_status (name) values ('Complete Requested'), ('Completed');
+
+# ******** 9. deal_status *************
+
+create table deal_status
+(
+    deal_status_id int not null primary key auto_increment,
+    name char(25) not null
+);
+
+insert into deal_status
+(name) values
+('Request'),
+('Initiated'),
+('Cencelled'),
+('Completed');
+
+# ******** 10. work_status **********
+
+create table work_status 
+(
+    work_status_id int not null primary key auto_increment,
+    name char(25) not null
+);
+
+insert into work_status
+(name) values
+('Initiated'),
+('Term and Condition Final'),
+('Running'),
+('Half Completed'),
+('Completed'),
+('Payment Done'),
+('Closed');
+
+update work_status set name='Half Complete Requested' where work_status_id=2;
+
+update work_status set name='Half Completed' where work_status_id=3;
+
+update work_status set name='Complete Requested' where work_status_id=4;
+
+update work_status set name='Completed' where work_status_id=5;
+
+delete from work_status where work_status_id=6 || work_status_id=7;
+
+# ******* 11. works ***************
+
+create table works
+(
+    work_id int not null primary key auto_increment,
+    user_id int not null,
+    constraint fk_works_users foreign key (user_id) references users(user_id),
+    skill_id int not null,
+    constraint fk_works_skills foreign key (skill_id) references skills(skill_id),
+    title char(50) not null,
+    description varchar(500) not null,
+    rate int not null,          
+    discount bool not null default false,
+    registration_date datetime not null default current_timestamp
+);
+
+alter table works add column image_path char(255);
+
+alter table works add column logo char(255);
+
+alter table works modify column description varchar(3000) not null;
+
+# ****** 12. deals **************
+
+create table deals
+(
+    deal_id int not null primary key auto_increment,
+    work_id int not null,
+    constraint fk_deals_works foreign key (work_id) references works(work_id),
+    user_id int not null,
+    constraint fk_deals_users foreign key (user_id) references users(user_id),
+    start_date date not null,
+    end_date date,
+    deal_amount int not null,
+    payment_status_id int not null,
+    constraint fk_deals_payment_status foreign key (payment_status_id) references payment_status(payment_status_id),
+    work_status_id int not null,
+    constraint fk_deals_work_status foreign key (work_status_id) references work_status(work_status_id),
+    deal_status_id int not null,
+    constraint fk_deals_deal_status foreign key (deal_status_id) references deal_status(deal_status_id)
+);
+
+alter table deals drop column start_date;
+
+alter table deals add column start_date datetime not null default current_timestamp;
+
+alter table deals add column title char(255);
+
+alter table deals add column description varchar(3100);
+
+alter table deals modify column deal_amount int;
+
+alter table deals modify column payment_status int not null default 1;
+
+alter table deals modify column payment_status_id int not null default 1;
+
+alter table deals modify column work_status_id int not null default 1;
+
+alter table deals modify column deal_status_id int not null default 1;
+
+alter table deals add unique unique_id(work_id,user_id);
+
+
+# ****** 13. reviews ************
+
+create table reviews
+(
+    review_id int not null primary key auto_increment,
+    deal_id int not null,
+    constraint fk_reviews_deals foreign key (deal_id) references deals(deal_id),
+    review_date datetime not null default current_timestamp,
+    message char(255),
+    rating float
+);
+
+alter table reviews modify column message varchar(3000); 
+
+# ******** 14. chats ********
+ 
+create table chats
+(
+    chat_id int not null primary key auto_increment,
+    deal_id int not null,
+    constraint fk_chats_deals foreign key (deal_id) references deals(deal_id),
+    from_to bool not null,
+    post_date datetime not null,
+    message varchar(2000) not null
+);
+
+alter table chats modify column post_date datetime not null default current_timestamp;
+
+
+
+
+
+
+# select password, user_id, u.name, contact,c.city_id, c.name,s.state_id, s.name, pin_code, address, status_id, profile_img, g.gender_id,g.name,dob,role_id,rating from users as u inner join cities as c inner join states as s inner join genders as g where u.city_id = c.city_id and c.city_id = s.state_id and g.gender_id = u.gender_id and email = "yadavakshaykumar2003@gmail.com";
+
+# insert into works (user_id,skill_id,title,description,rate,discount) value (23,2,'erty','dkjfhakj akjkfhja kj',100,1);
+# update works set image_path='/WEB-INF/uploads/worker/yadavakshaykumar2003@gmail.com/21' where work_id=21; 
+
+# insert into deals (work_id,user_id) value (?,?);
+
+# select deal_id,d.work_id,d.user_id,u.user_id from deals as d inner join works as w inner join users as u where d.work_id = w.work_id and w.user_id = u.user_id and deal_status_id=1 and u.user_id=23;
+# select deal_id,d.work_id,d.user_id,u.user_id,u.name,du.name from deals as d inner join works as w inner join users as u inner join users as du where d.work_id = w.work_id and w.user_id = u.user_id and d.user_id = du.user_id and deal_status_id=1 and u.user_id=23;
+
+# insert into chats (deal_id,from_to,message) value (?,?,?);
+
+# select d.deal_id,w.title,u.name,d.start_date,d.end_date,d.work_status_id,d.payment_status_id from deals as d inner join works as w inner join users as u where d.work_id = w.work_id and d.user_id = u.user_id and deal_id=13; 
+
+# select w.title,u.name,d.start_date,d.end_date,d.work_status_id,ws.name,d.payment_status_id,p.name from deals as d inner join works as w inner join users as u inner join work_status as ws inner join payment_status as p where d.work_id = w.work_id and w.user_id = u.user_id and d.work_status_id = ws.work_status_id and d.payment_status_id = p.payment_status_id and deal_id = 13;
+
+# select work_id,w.user_id,skill_id,title,description,rate,discount,image_path,logo from works as w inner join users as u inner join cities as c where w.user_id = u.user_id and u.city_id = c.city_id and c.city_id = 6;
+
+# select work_id,w.user_id,w.skill_id,title,description,rate,discount,image_path,logo from works as w inner join skills as s where w.skill_id = s.skill_id and s.skill_id = 1;
+
+# select d.title,d.description,u.name,u.gender_id,g.name,u.dob,u.address,w.skill_id,w.image_path,w.logo from deals as d inner join works as w inner join users as u inner join genders as g where d.user_id = u.user_id and d.work_id = w.work_id and u.gender_id = g.gender_id and d.deal_id=36;
+
+# update users set dob='2003-02-24';
+
+# select r.message,r.review_date,r.rating from reviews as r inner join deals as d inner join works as w where r.deal_id = d.deal_id and w.work_id = d.work_id and w.work_id = 23;
